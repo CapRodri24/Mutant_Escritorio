@@ -1,0 +1,62 @@
+name: Publicar Mutant Escritorio
+
+# Cada push a main compila y publica una versión nueva en Releases.
+# Las PCs con la app instalada la detectan y se actualizan solas.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Si se hacen varios push seguidos, se publican de a uno y en orden
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            front/package-lock.json
+            back/package-lock.json
+
+      - name: Instalar dependencias
+        run: |
+          npm ci
+          npm ci --prefix front
+          npm ci --prefix back --omit=dev
+
+      - name: Calcular versión
+        id: version
+        run: node scripts/version.cjs
+
+      - name: Compilar el front
+        run: npm run build:front
+
+      - name: Crear instalador y publicar el Release
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resumen
+        shell: pwsh
+        run: |
+          "Publicada la versión ${{ steps.version.outputs.version }}" >> $env:GITHUB_STEP_SUMMARY
