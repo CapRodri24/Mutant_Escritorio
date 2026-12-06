@@ -76,7 +76,7 @@
         "provider": "github",
         "owner": "CapRodri24",
         "repo": "Mutant_Escritorio",
-        "releaseType": "release"
+        "releaseType": "draft"
       }
     ]
   },
