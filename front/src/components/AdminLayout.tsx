@@ -70,7 +70,7 @@ const mainSidebarItems: SidebarItem[] = [
     roles: ["admin"],
   },
   {
-    title: "Servicios",
+    title: "Servicio",
     icon: Dumbbell,
     path: "/admin/services",
     roles: ["admin"],
