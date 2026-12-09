@@ -39,6 +39,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format, parseISO as parseISODate } from "date-fns";
@@ -446,7 +447,10 @@ export function MembersList() {
   const [editServiceDatesData, setEditServiceDatesData] = useState({
     startDate: "",
     expirationDate: "",
+    motivo: "",
   });
+  const [savingServiceDates, setSavingServiceDates] = useState(false);
+  const MOTIVO_MINIMO = 5;
   // ✅ Sin birthDate
   const [editFormData, setEditFormData] = useState({
     nombres: "",
@@ -719,6 +723,7 @@ export function MembersList() {
     setEditServiceDatesData({
       startDate: service.startDate || "",
       expirationDate: service.expirationDate || "",
+      motivo: "",
     });
     setEditServiceDatesDialogOpen(true);
   };
@@ -737,11 +742,23 @@ export function MembersList() {
         return;
       }
 
+      const motivo = editServiceDatesData.motivo.trim();
+      if (motivo.length < MOTIVO_MINIMO) {
+        toast({
+          title: "❌ Falta el motivo",
+          description: "Escribe por qué se cambian las fechas",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setSavingServiceDates(true);
       await updateServiceDates(
         selectedMember.id,
         serviceToEditDates.name,
         editServiceDatesData.startDate,
         editServiceDatesData.expirationDate,
+        motivo,
       );
 
       toast({
@@ -760,6 +777,8 @@ export function MembersList() {
         description: error.message || "Error al actualizar las fechas",
         variant: "destructive",
       });
+    } finally {
+      setSavingServiceDates(false);
     }
   };
 
@@ -1566,6 +1585,25 @@ export function MembersList() {
                 </Popover>
               </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="motivo-cambio-fechas">
+                  Motivo del cambio <span className="text-destructive">*</span>
+                </Label>
+                <Textarea
+                  id="motivo-cambio-fechas"
+                  placeholder="Ej.: el cliente estuvo de viaje, se le congela el plan 10 días"
+                  value={editServiceDatesData.motivo}
+                  maxLength={500}
+                  rows={3}
+                  onChange={(e) =>
+                    setEditServiceDatesData((prev) => ({ ...prev, motivo: e.target.value }))
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  Obligatorio. Se verá en Reportes → Servicios, en los cambios de fechas.
+                </p>
+              </div>
+
               <div className="flex flex-col sm:flex-row justify-end gap-2 pt-4">
                 <Button
                   variant="outline"
@@ -1575,9 +1613,13 @@ export function MembersList() {
                 </Button>
                 <Button
                   onClick={handleSaveServiceDates}
+                  disabled={
+                    savingServiceDates ||
+                    editServiceDatesData.motivo.trim().length < MOTIVO_MINIMO
+                  }
                   className="bg-primary text-black hover:bg-primary/90"
                 >
-                  Guardar Cambios
+                  {savingServiceDates ? "Guardando..." : "Guardar Cambios"}
                 </Button>
               </div>
             </div>

@@ -984,12 +984,13 @@ export function ReporteServicios() {
                   <th className="text-left p-3 font-medium">Sucursal</th>
                   <th className="text-left p-3 font-medium">Inicio (antes → después)</th>
                   <th className="text-left p-3 font-medium">Vencimiento (antes → después)</th>
+                  <th className="text-left p-3 font-medium">Motivo</th>
                 </tr>
               </thead>
               <tbody>
                 {movimientosFechas.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center p-8 text-muted-foreground">
+                    <td colSpan={8} className="text-center p-8 text-muted-foreground">
                       No hay movimientos de fechas en el rango seleccionado
                     </td>
                   </tr>
@@ -1029,6 +1030,13 @@ export function ReporteServicios() {
                             {mov.fechaVencimientoNueva || "—"}
                           </span>
                         </div>
+                      </td>
+                      <td className="p-3 min-w-[200px] max-w-[320px] whitespace-pre-wrap break-words">
+                        {mov.motivo ? (
+                          mov.motivo
+                        ) : (
+                          <span className="text-muted-foreground italic">Sin motivo (cambio anterior)</span>
+                        )}
                       </td>
                     </tr>
                   ))
