@@ -9,6 +9,7 @@ const {
   limitar,
   cabecerasSeguras,
 } = require("./src/middleware/seguridad");
+const { limpiarCacheUsuarios } = require("./src/middleware/loginmiddleware");
 const {
   startInscripcionesCron,
 } = require("./src/jobs/updateInscripcionesEstados");
@@ -61,6 +62,19 @@ app.options("*", cors(corsOptions));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ limit: "10mb", extended: true }));
 
+// Si se modifican empleados, cajas, sucursales o alguien inicia sesión, se
+// vacía la caché de usuarios autenticados (ver loginmiddleware.js)
+const RUTAS_QUE_CAMBIAN_USUARIOS =
+  /^\/api\/(employees|cash|sucursales|login|password)(\/|\?|$)/;
+app.use((req, res, next) => {
+  if (req.method !== "GET" && RUTAS_QUE_CAMBIAN_USUARIOS.test(req.originalUrl)) {
+    res.on("finish", () => {
+      if (res.statusCode < 400) limpiarCacheUsuarios();
+    });
+  }
+  next();
+});
+
 // Rutas
 const loginRoutes = require("./src/routes/loginroutes");
 const remindersRoutes = require("./src/routes/remindersroutes");
@@ -93,6 +107,11 @@ const operacion = [...soloStaff, identidadDelToken, sucursalPermitida];
 app.use("/api/reminders", soloStaff, remindersRoutes);
 app.use("/api/login", loginRoutes);
 app.use("/api/members", membersListRoutes);
+// Imagen de producto: pública y con caché (va antes del router, que exige login)
+app.get(
+  "/api/products/:id/imagen",
+  require("./src/controllers/productsController").getProductImage
+);
 app.use("/api/products", ProductRoutes);
 app.use("/api/employees", soloAdmin, EmployeeRoutes);
 app.use("/api/cash", soloAdmin, cashRoutes);
@@ -122,16 +141,6 @@ app.use("/api/cupones", soloAdmin, cuponesRoutes);
 app.use("/api/zumba", operacion, zumbaRoutes);
 app.use("/api/sucursales", sucursalesRoutes);
 
-// Manejador de errores global
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({
-    success: false,
-    message: "Error interno del servidor",
-    error: process.env.NODE_ENV === "development" ? err.message : undefined,
-  });
-});
-
 // ============================================
 // APP DE ESCRITORIO: este mismo servidor entrega el front
 // (STATIC_DIR la define Electron). Así las rutas de React funcionan al
@@ -145,6 +154,16 @@ if (process.env.STATIC_DIR) {
     res.sendFile(path.join(staticDir, "index.html"));
   });
 }
+
+// Manejador de errores global
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({
+    success: false,
+    message: "Error interno del servidor",
+    error: process.env.NODE_ENV === "development" ? err.message : undefined,
+  });
+});
 
 // Ruta 404 para manejar rutas no encontradas
 app.use("*", (req, res) => {

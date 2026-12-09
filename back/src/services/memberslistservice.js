@@ -28,7 +28,7 @@ function buildWhereConditions({
   }
 
   whereConditions.push(
-    `p.id NOT IN (SELECT persona_id FROM empleados WHERE estado = 1)`
+    `NOT EXISTS (SELECT 1 FROM empleados emp WHERE emp.persona_id = p.id AND emp.estado = 1)`
   );
 
   whereConditions.push(`p.estado = 0`);
@@ -210,8 +210,11 @@ const getMembers = async (
 
     queryParams.push(itemsPerPage, offset);
 
-    const membersResult = await query(membersQuery, queryParams);
-    const countResult = await query(countQuery, queryParams.slice(0, -2));
+    // Lista y total a la vez (antes una después de la otra)
+    const [membersResult, countResult] = await Promise.all([
+      query(membersQuery, queryParams),
+      query(countQuery, queryParams.slice(0, -2)),
+    ]);
 
     const totalCount = parseInt(countResult.rows[0]?.total_count || 0);
 
