@@ -1,5 +1,6 @@
 // src/pages/admin/Tienda.tsx
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +56,7 @@ export function Tienda() {
   const isDragging = useRef(false);
   const startX = useRef(0);
   const scrollLeft = useRef(0);
+  const scrollRaf = useRef<number | null>(null);
 
   // ============================================
   // DETECTAR MÓVIL
@@ -316,9 +318,11 @@ export function Tienda() {
         </div>
 
         {/* ============ CARRITO FLOTANTE ============ */}
+        {/* Portal al body: así ninguna sección ni cinta del home lo tapa al hacer scroll */}
+        {createPortal(
         <button
           onClick={() => setShowCarrito(true)}
-          className="fixed bottom-6 right-6 z-40 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full p-4 shadow-[0_0_30px_rgba(250,204,21,0.4)] hover:scale-110 transition-all duration-300"
+          className="fixed bottom-6 right-6 z-30 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full p-4 shadow-[0_0_30px_rgba(250,204,21,0.4)] hover:scale-110 transition-transform duration-300"
           aria-label="Ver carrito"
         >
           <div className="relative">
@@ -333,7 +337,9 @@ export function Tienda() {
               </motion.span>
             )}
           </div>
-        </button>
+        </button>,
+        document.body,
+        )}
 
         {/* ============ SIN PRODUCTOS ============ */}
         {productos.length === 0 ? (
@@ -428,7 +434,7 @@ export function Tienda() {
 
                 <div
                   ref={carruselRef}
-                  className="flex gap-2 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide pt-2 cursor-grab snap-x snap-mandatory md:snap-none"
+                  className="flex gap-2 sm:gap-4 overflow-x-auto overscroll-x-contain pb-4 scrollbar-hide pt-2 cursor-grab snap-x snap-mandatory md:snap-none"
                   onMouseEnter={() => !isMobile && pauseAutoScroll()}
                   onMouseLeave={handleMouseLeave}
                   onMouseDown={handleMouseDown}
@@ -436,6 +442,10 @@ export function Tienda() {
                   onMouseUp={handleMouseUp}
                   onTouchStart={pauseAutoScroll}
                   onScroll={() => {
+                    // Un cálculo por frame como máximo: en celular el scroll dispara muchos eventos
+                    if (scrollRaf.current !== null) return;
+                    scrollRaf.current = requestAnimationFrame(() => {
+                    scrollRaf.current = null;
                     const carrusel = carruselRef.current;
                     if (!carrusel || verTodos) return;
 
@@ -459,6 +469,7 @@ export function Tienda() {
                     });
 
                     setCurrentIndex(closestIndex);
+                    });
                   }}
                 >
                   {productos.map((producto) => (

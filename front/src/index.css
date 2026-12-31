@@ -62,6 +62,153 @@
   .gym-transition {
     transition: var(--transition-smooth);
   }
+
+  /* ---------- HOME: identidad MUTANT ---------- */
+  .font-display {
+    font-family: "Anton", "Impact", "Arial Narrow Bold", sans-serif;
+    letter-spacing: 0.02em;
+  }
+
+  /* Franjas de peligro: se mueve un ::before con transform (GPU), sin repintar cada frame */
+  .hazard-stripes {
+    position: relative;
+    overflow: hidden;
+    background: hsl(0 0% 5%);
+  }
+  .hazard-stripes::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -50.9px;
+    right: 0;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      hsl(48 100% 55%) 0 18px,
+      hsl(0 0% 5%) 18px 36px
+    );
+    background-size: 50.9px 50.9px;
+    will-change: transform;
+    animation: hazard-move 1.6s linear infinite;
+  }
+
+  .text-toxic {
+    color: hsl(48 100% 60%);
+    text-shadow:
+      0 0 18px hsl(48 100% 55% / 0.55),
+      0 0 48px hsl(48 100% 55% / 0.25);
+  }
+
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.5px hsl(48 100% 60%);
+  }
+
+  .bio-glow {
+    filter: drop-shadow(0 0 14px hsl(48 100% 55% / 0.7))
+      drop-shadow(0 0 42px hsl(48 100% 55% / 0.35));
+  }
+
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.08;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  .scanlines {
+    background-image: repeating-linear-gradient(
+      0deg,
+      hsl(0 0% 0% / 0.25) 0 1px,
+      transparent 1px 3px
+    );
+  }
+
+  .animate-spin-slow {
+    animation: bio-spin 28s linear infinite;
+  }
+  .animate-spin-reverse {
+    animation: bio-spin 40s linear infinite reverse;
+  }
+  .animate-marquee {
+    animation: marquee 30s linear infinite;
+  }
+  .animate-toxic-pulse {
+    animation: toxic-pulse 3.2s ease-in-out infinite;
+  }
+  .animate-ripple {
+    animation: ripple 3.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  }
+  .animate-scan {
+    animation: scan 5s linear infinite;
+  }
+}
+
+@keyframes bio-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hazard-move {
+  to {
+    transform: translateX(50.9px);
+  }
+}
+
+/* Animaciones pausadas cuando su bloque no está en pantalla (ver usePauseOffscreen) */
+[data-offscreen="true"],
+[data-offscreen="true"] *,
+[data-offscreen="true"] *::before,
+[data-offscreen="true"] *::after {
+  animation-play-state: paused !important;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes toxic-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+@keyframes ripple {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes scan {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hazard-stripes::before,
+  .animate-spin-slow,
+  .animate-spin-reverse,
+  .animate-marquee,
+  .animate-toxic-pulse,
+  .animate-ripple,
+  .animate-scan {
+    animation: none !important;
+  }
 }
 
 @layer base {

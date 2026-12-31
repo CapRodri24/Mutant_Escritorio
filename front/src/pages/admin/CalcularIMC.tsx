@@ -166,6 +166,9 @@ export function CalcularIMC() {
   // COMPONENTES REUTILIZABLES
   // ============================================
 
+  // Estas secciones se llaman como funciones ({InputsSection()}), no como <InputsSection />:
+  // al estar definidas dentro del componente, usarlas como JSX las desmontaba en cada render
+  // y el Slider perdía el gesto táctil a mitad del arrastre.
   const InputsSection = () => (
     <div className="space-y-5">
       {/* Peso */}
@@ -421,14 +424,14 @@ export function CalcularIMC() {
               <div className="hidden md:grid md:grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Columna izquierda: Inputs + Botones */}
                 <div className="space-y-6">
-                  <InputsSection />
-                  <BotonesSection />
+                  {InputsSection()}
+                  {BotonesSection({})}
                 </div>
 
                 {/* Columna derecha: Resultados */}
                 {imc !== null && (
                   <div className="space-y-6">
-                    <ResultadoSection />
+                    {ResultadoSection({})}
                   </div>
                 )}
               </div>
@@ -437,7 +440,7 @@ export function CalcularIMC() {
               <div className="md:hidden">
                 {!imcCalculadoMobile ? (
                   <div className="space-y-6">
-                    <InputsSection />
+                    {InputsSection()}
 
                     <Button
                       onClick={calcularIMC}
@@ -449,7 +452,7 @@ export function CalcularIMC() {
                   </div>
                 ) : (
                   <div className="space-y-5">
-                    <ResultadoSection isMobile />
+                    {ResultadoSection({ isMobile: true })}
 
                     {/* Tabla referencia compacta en móvil */}
                     <div>
@@ -487,7 +490,7 @@ export function CalcularIMC() {
                       </div>
                     </div>
 
-                    <BotonesSection showRecalcular />
+                    {BotonesSection({ showRecalcular: true })}
                   </div>
                 )}
               </div>

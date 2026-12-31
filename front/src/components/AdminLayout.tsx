@@ -167,6 +167,8 @@ const additionalSidebarItems: SidebarItem[] = [
   },
 ];
 
+const LECTOR_DESACTIVADO_KEY = "lectorHuellaDesactivado";
+
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -183,6 +185,10 @@ export function AdminLayout() {
 
   // ✅ Pausa REAL del hook: cuando es true, el hook global se DESCONECTA del lector
   const [fingerprintPaused, setFingerprintPaused] = useState<boolean>(false);
+  // PC sin lector: se recuerda en este navegador y no se intenta conectar
+  const [lectorDesactivado, setLectorDesactivado] = useState<boolean>(
+    () => localStorage.getItem(LECTOR_DESACTIVADO_KEY) === "1",
+  );
   const [fingerprintBusy, setFingerprintBusy] = useState(false);
   const [fingerprintLastCi, setFingerprintLastCi] = useState<string | null>(
     null,
@@ -347,6 +353,11 @@ export function AdminLayout() {
           break;
         }
         case "requires_selection": {
+          // Ya en Control de Acceso: sus servicios aparecen ahí mismo, sin aviso
+          if (window.location.pathname === "/admin/access") {
+            navigate(`/admin/access?search=${encodeURIComponent(ci)}`);
+            break;
+          }
           toast({
             title: "⚠️ Varios servicios activos",
             description: (
@@ -398,7 +409,7 @@ export function AdminLayout() {
   // Cuando fingerprintPaused = false → el hook REABRE el EventSource
   const { message: fingerprintMessage, isUnavailable, reconnect } =
     useFingerprintIdentify({
-      enabled: !isMobile && !fingerprintPaused,
+      enabled: !isMobile && !fingerprintPaused && !lectorDesactivado,
       sucursalId: user?.idsucursal,
       onVerified: async (ci: string) => {
         if (!canUseFingerprint) return;
@@ -425,6 +436,20 @@ export function AdminLayout() {
         }
       },
     });
+
+  const cambiarLector = (desactivado: boolean) => {
+    if (desactivado) localStorage.setItem(LECTOR_DESACTIVADO_KEY, "1");
+    else localStorage.removeItem(LECTOR_DESACTIVADO_KEY);
+    setLectorDesactivado(desactivado);
+    toast({
+      title: desactivado
+        ? "Lector de huella desactivado"
+        : "Lector de huella activado",
+      description: desactivado
+        ? "Para volver a usarlo en esta PC: menú de tu usuario → Activar lector de huella."
+        : "Conectando con el lector de esta PC...",
+    });
+  };
 
   const handleLogout = () => {
     (window as any).__FINGERPRINT_PAUSED__ = false;
@@ -786,6 +811,20 @@ export function AdminLayout() {
                     <KeyRound size={16} />
                     Cambiar Contraseña
                   </button>
+                  {canUseFingerprint && (
+                    <button
+                      onClick={() => {
+                        cambiarLector(!lectorDesactivado);
+                        setUserMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-left text-foreground hover:bg-muted transition-colors"
+                    >
+                      <Fingerprint size={16} className="flex-shrink-0" />
+                      {lectorDesactivado
+                        ? "Activar lector de huella"
+                        : "Desactivar lector de huella"}
+                    </button>
+                  )}
                   <hr className="my-1 border-border" />
                   <button
                     onClick={handleLogout}
@@ -934,9 +973,9 @@ export function AdminLayout() {
       )}
 
       {/* ✅ Botón de reconexión: SOLO si el hook está activo (no pausado) y no disponible */}
-      {!isMobile && !fingerprintPaused && isUnavailable && (
+      {!isMobile && !fingerprintPaused && !lectorDesactivado && isUnavailable && (
         <div
-          className={`fixed right-4 sm:right-6 z-[100] transition-all duration-500 ease-in-out ${
+          className={`fixed right-4 sm:right-6 z-[100] flex items-center gap-2 transition-all duration-500 ease-in-out ${
             hasActiveToast ? "top-[150px]" : "top-[85px]"
           }`}
         >
@@ -947,6 +986,16 @@ export function AdminLayout() {
           >
             <RefreshCw size={18} className="animate-pulse" />
             Reconectar Lector de Huella
+          </Button>
+          <Button
+            variant="destructive"
+            size="icon"
+            className="shadow-2xl border-2 border-red-400/50"
+            onClick={() => cambiarLector(true)}
+            title="Esta PC no tiene lector: cerrar"
+            aria-label="Cerrar aviso y desactivar el lector en esta PC"
+          >
+            <X size={18} />
           </Button>
         </div>
       )}

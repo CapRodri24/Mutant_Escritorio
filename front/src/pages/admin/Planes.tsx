@@ -60,6 +60,7 @@ export function Planes() {
   const isDraggingPlanes = useRef(false);
   const startXPlanes = useRef(0);
   const scrollLeftPlanes = useRef(0);
+  const scrollRafPlanes = useRef<number | null>(null);
 
   // Detectar si es móvil
   useEffect(() => {
@@ -304,7 +305,7 @@ export function Planes() {
               {/* Carrusel */}
               <div
                 ref={carruselPlanesRef}
-                className="flex gap-4 sm:gap-6 overflow-x-auto pb-6 scrollbar-hide pt-4 cursor-grab select-none snap-x snap-mandatory md:snap-none"
+                className="flex gap-4 sm:gap-6 overflow-x-auto overscroll-x-contain pb-6 scrollbar-hide pt-4 cursor-grab select-none snap-x snap-mandatory md:snap-none"
                 onMouseEnter={() => !isMobile && pauseAutoScrollPlanes()}
                 onMouseLeave={() => {
                   if (isMobile) return;
@@ -316,6 +317,10 @@ export function Planes() {
                 onMouseUp={handleMouseUpPlanes}
                 onTouchStart={pauseAutoScrollPlanes}
                 onScroll={() => {
+                  // Un cálculo por frame como máximo: en celular el scroll dispara muchos eventos
+                  if (scrollRafPlanes.current !== null) return;
+                  scrollRafPlanes.current = requestAnimationFrame(() => {
+                  scrollRafPlanes.current = null;
                   const ref = carruselPlanesRef.current;
                   if (!ref) return;
                   const cards = Array.from(ref.children) as HTMLElement[];
@@ -331,6 +336,7 @@ export function Planes() {
                     }
                   });
                   setCurrentIndexPlanes(closestIndex);
+                  });
                 }}
               >
                 {planes.map((plan) => (
@@ -458,7 +464,7 @@ function PlanCard({
   return (
     <Card
       className={cn(
-        "relative overflow-hidden border transition-all duration-300 w-[280px] sm:w-[320px] flex-shrink-0 hover:shadow-xl group flex flex-col bg-card/80 backdrop-blur-sm snap-center",
+        "relative overflow-hidden border transition-all duration-300 w-[280px] sm:w-[320px] flex-shrink-0 hover:shadow-xl group flex flex-col bg-card/80 md:backdrop-blur-sm snap-center",
         colorClasses.border,
         hoveredCard === plan.id.toString()
           ? "scale-[1.02] " + colorClasses.glow
